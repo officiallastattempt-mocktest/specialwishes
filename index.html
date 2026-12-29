@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Specialwishes.in</title>
+<link href="https://fonts.googleapis.com/css2?family=Lobster+Two:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text}
+body{font-family:Nunito,sans-serif;background:linear-gradient(160deg,#2a0a45,#6d1457 60%,#c2255c) fixed;color:#fff;min-height:100vh;padding:16px;text-align:center}
+main,header{max-width:480px;margin:auto}header{display:flex;justify-content:space-between;align-items:center}
+h1,h2,.logo{font-family:'Lobster Two',cursive}h1{font-size:2.2rem;margin:22px 0 8px;color:#ffd166}h2{margin:12px 0}.logo{font-size:1.5rem}
+.box{background:#fff;color:#2a0a45;border-radius:24px 24px 8px 8px;padding:20px;margin:16px 0;box-shadow:0 14px 30px #0005;text-align:left}
+label{display:block;font-weight:800;margin:10px 0 4px}input:not([type=checkbox]){width:100%;padding:12px;border:2px solid #e5cfe0;border-radius:12px;font:inherit}
+button{font:800 1rem Nunito;border:0;border-radius:30px;padding:13px 20px;background:#ffd166;color:#2a0a45;cursor:pointer;margin-top:12px}
+.wide{width:100%}.alt{background:#2a0a45;color:#fff}button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;color:#2a0a45;border-radius:16px;padding:8px;border:4px solid transparent}.card.on{border-color:#ffd166}
+.art{border-radius:12px;padding:22px 8px;color:#fff;font-size:2.4rem}.card button{padding:7px 12px}s{color:#888}.off{color:#0a7d3b;font-weight:800}
+.over{position:fixed;inset:0;background:#14002399;display:none;place-items:center;padding:18px;z-index:5;overflow:auto}
+.pop{background:#fff;color:#2a0a45;border-radius:20px;padding:20px;width:100%;max-width:340px}
+.ph{position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}.ph button{position:absolute;top:2px;right:2px;margin:0;padding:2px 9px;background:#c2255c;color:#fff}
+progress{width:100%;height:20px;accent-color:#ffd166}
+</style></head><body>
+<header><span class="logo">🎂 Specialwishes.in</span><button id="myBtn">My Orders</button></header>
+<main id="app"></main>
+<div class="over" id="over"><div class="pop" id="pop"></div></div>
+<script>
+const API="https://script.google.com/macros/s/AKfycbxP3QgfsepAc9dFPtqI2KIlbCCHOLzoeVlitc-HeLVio8uEnRLD5tuifdkCL75DjyrASA/exec";        // Apps Script /exec URL (khali = demo mode)
+const LINK="https://specialwishes.in"; // apna share link yahan
+const TEMPLATES=[ // naya template = ek nayi line (price default 25, mrp 100)
+ {name:"Royal Palace",e:"👑",c:"#4a148c,#c99700",line:"Today the palace celebrates you."},
+ {name:"Rose Garden",e:"🌹",c:"#880e4f,#ff6f91",line:"Every petal carries a wish for you."},
+ {name:"Starry Night",e:"✨",c:"#0d1b5e,#5c6bc0",line:"Of all the stars, you shine the brightest."},
+ {name:"Balloon Party",e:"🎈",c:"#e65100,#ff4081",line:"Let the happiness fly high!"}
+];
+const $=id=>document.getElementById(id),app=$("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let S={},photos=[],tpl=null,paid=null,timer;
+const price=t=>t.price||25,off=t=>Math.round(100-price(t)*100/(t.mrp||100));
+const tag=t=>`<b>₹${price(t)}</b> <s>₹${t.mrp||100}</s> <span class="off">${off(t)}% off</span>`;
+const popup=h=>{$("pop").innerHTML=h+'<button class="wide" onclick="shut()">OK</button>';$("over").style.display="grid"};
+const shut=()=>$("over").style.display="none";
+const screen=h=>{clearInterval(timer);app.innerHTML=h;scrollTo(0,0)};
+document.addEventListener("contextmenu",e=>e.preventDefault());
+
+async function api(d){
+ if(!API){await new Promise(r=>setTimeout(r,150));return{ok:1,id:"00001",token:"demo",expiry:plus(7)}}
+ const r=await(await fetch(API,{method:"POST",body:JSON.stringify(d)})).json();
+ if(!r.ok)throw Error(r.error);return r}
+const day=d=>d.toLocaleDateString("en-CA");
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return day(d)};
+const nice=s=>new Date(s+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+
+function home(){screen(`<h1>Unka birthday, aapki yaadein, ek jaadui surprise</h1>
+<p>Gift shayad bhool jaayein, par yeh ehsaas hamesha yaad rahega. ❤️</p>
+<div class="box"><label for="f">Enter your name</label><input id="f" maxlength="40" value="${esc(S.from||"")}">
+<label for="w">Whose birthday do you want to wish?</label><input id="w" maxlength="40" value="${esc(S.wish||"")}">
+<label for="d">Their date of birth</label><input id="d" type="date" max="${plus(0)}" value="${S.dob||""}">
+<button class="wide" onclick="start()">Create their surprise 🎁</button></div>
+<p>Sirf ₹25 mein, 7 din tak active, bina kisi advertisement ke.</p>`)}
+function start(){S={from:$("f").value.trim(),wish:$("w").value.trim(),dob:$("d").value};
+ if(!S.from||!S.wish||!S.dob)return popup("<p>Teeno details bharein.</p>");tpl=null;photos=[];list()}
+
+function list(){screen(`<h2>${esc(S.wish)} ke liye template chunein</h2><div class="grid">${TEMPLATES.map((t,i)=>`
+<div class="card ${tpl===i?"on":""}" onclick="pick(${i})"><div class="art" style="background:linear-gradient(135deg,${t.c})">${t.e}</div><b>${t.name}</b><br>${tag(t)}<br>
+<button class="alt" onclick="event.stopPropagation();preview(${i})">👁 Preview</button></div>`).join("")}</div>
+<button class="wide" id="nx" ${tpl===null?"disabled":""} onclick="upload()">Next</button><button class="alt" onclick="home()">Back</button>`)}
+function pick(i){tpl=i;const y=scrollY;list();scrollTo(0,y)}
+function preview(i){const t=TEMPLATES[i];popup(`<div class="art" style="background:linear-gradient(135deg,${t.c})">${t.e}<h2>Happy Birthday<br>${esc(S.wish)}</h2><p style="font-size:1rem">${t.line}<br><br>With love, ${esc(S.from)}</p></div><p>${t.name}: ${tag(t)}</p>`)}
+
+function upload(){screen(`<h2>11 khaas yaadein chunein 📸</h2><div class="box">
+<input type="file" id="file" accept="image/*" multiple onclick="if(photos.length>=11){event.preventDefault();popup('<p>Aap 11 photos chun chuke hain. Nayi photo ke liye pehle koi delete karein.</p>')}" onchange="add(this)">
+<p id="count"></p><div class="grid" id="thumbs" style="grid-template-columns:repeat(3,1fr)"></div>
+<p style="margin-top:12px"><input type="checkbox" id="tc" onclick="event.preventDefault();terms()"> I accept the terms and conditions</p>
+<button class="wide" onclick="submit()">Submit photos</button></div><button onclick="list()">Back</button>`);thumbs()}
+function add(el){const all=[...el.files].filter(f=>f.type.startsWith("image/")),room=11-photos.length;
+ all.slice(0,room).forEach(f=>photos.push({f,u:URL.createObjectURL(f)}));el.value="";thumbs();
+ if(all.length>room)popup(`<p>Sirf 11 photos allowed hain. Extra ${all.length-room} photos nahi li gayin.</p>`)}
+function thumbs(){$("count").textContent=photos.length+" / 11 selected";
+ $("thumbs").innerHTML=photos.map((p,i)=>`<div class="ph"><img src="${p.u}" alt="Photo ${i+1}"><button aria-label="Remove" onclick="photos.splice(${i},1);thumbs()">✕</button></div>`).join("")}
+function terms(){popup(`<h2>Terms and conditions</h2><p>• We don't store photos uploaded by you for more than 7 days.<br>• We don't send any message on behalf of you.<br>• Upload only photos you have permission to use.</p><button class="wide alt" onclick="$('tc').checked=true;shut()">I agree</button>`)}
+
+async function shrink(file){const img=await createImageBitmap(file);let max=1400,q=.85,out;
+ for(;;){const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=img.width*k;c.height=img.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  out=c.toDataURL("image/jpeg",q);if((out.length-23)*.75<99000)return out.split(",")[1];
+  if(q>.6)q-=.08;else max*=.85}}
+async function submit(){if(photos.length<11)return popup("<p>11 photos are required.</p>");
+ if(!$("tc").checked)return popup("<p>Pehle terms and conditions accept karein.</p>");
+ const page=[...app.children];page.forEach(e=>e.hidden=true);
+ const load=document.createElement("div");load.innerHTML='<h2>Aapki yaadein sajaayi ja rahi hain…</h2><progress id="bar" max="100" value="0"></progress><h2 id="pc">0%</h2>';app.append(load);
+ const step=n=>{$("bar").value=n;$("pc").textContent=n+"%"};
+ try{const t=TEMPLATES[tpl],o=await api({action:"init",...S,template:t.name});step(5);
+  for(let i=0;i<11;i++){await api({action:"photo",id:o.id,token:o.token,n:i+1,data:await shrink(photos[i].f)});step(5+Math.round((i+1)*90/11))}
+  await api({action:"done",id:o.id,token:o.token});step(100);S.id=o.id;S.token=o.token;payScreen()
+ }catch(e){load.remove();page.forEach(x=>x.hidden=false);popup("<p>Upload nahi hua. Dobara try karein.<br>"+esc(e.message)+"</p>")}}
+
+function payScreen(){paid=null;const t=TEMPLATES[tpl];screen(`<h1>${esc(S.wish)} ka surprise taiyaar hai! 🎉</h1>
+<div class="box"><p>${tag(t)}</p><p>✅ 7 din tak active<br>✅ Koi advertisement nahi<br>✅ WhatsApp par aasaani se share<br>✅ Aapki 11 yaadein, unke naam</p>
+<p><i>"Khushi tab badhti hai jab baanti jaaye."</i></p><button class="wide" onclick="pay()">Pay ₹${price(t)} and activate</button></div>`)}
+async function pay(){try{
+ if(paid)return await verify();
+ if(!API){paid={};return await verify()}
+ const o=await api({action:"order",id:S.id,token:S.token});
+ new Razorpay({key:o.key,order_id:o.order,amount:o.amount,currency:"INR",name:"Specialwishes.in",description:"Wish "+S.id,
+  handler:r=>{paid=r;verify().catch(fail)}}).open()
+ }catch(e){fail(e)}}
+const fail=e=>popup("<p>"+esc(e.message)+"<br>Paise kat gaye hon to dobara pay na karein, button dabakar check karein.</p>");
+async function verify(){const r=await api({action:"verify",id:S.id,token:S.token,...paid});
+ const o={id:S.id,dob:S.dob,wish:S.wish,from:S.from,exp:r.expiry};save([...orders().filter(x=>x.id!==o.id),o]);confirmScreen(o)}
+function confirmScreen(o){screen(`<h2>Payment confirmation</h2><p>We are checking your payment…</p><h1 id="sec">15</h1><div class="box">${details(o)}</div>`);
+ let n=15;timer=setInterval(()=>{$("sec").textContent=--n;if(!n)myOrders()},1000)}
+
+function orders(){try{const a=JSON.parse(localStorage.sw||"[]"),l=a.filter(o=>o.exp>=plus(0));if(l.length<a.length)save(l);return l}catch(e){return[]}}
+function save(a){try{localStorage.sw=JSON.stringify(a)}catch(e){}}
+const details=o=>`<p><b>ID:</b> ${o.id}<br><b>Birthday:</b> ${nice(o.dob)}<br><b>Birthday of:</b> ${esc(o.wish)}<br><b>Wished by:</b> ${esc(o.from)}<br><b>Expires on:</b> ${nice(o.exp)}</p><button class="wide" style="background:#25d366" onclick="share('${o.id}')">Share on WhatsApp</button>`;
+function myOrders(){const l=orders();screen(`<h2>My Orders</h2>${l.map(o=>`<div class="box">${details(o)}</div>`).join("")||"<p>Abhi koi active order nahi hai.</p>"}<button onclick="home()">Create a new wish</button>`)}
+const MSG=["🎂 {n}, aaj ({d}) ke liye ek khaas surprise!","✨ {n}, yeh sirf tumhare liye banaya hai.","🥳 Party baad mein, pehle yeh dekho {n}!","❤️ Kuch yaadein, dher saara pyaar, tumhare naam {n}.","🎁 {n}, tumhara gift is link mein chhupa hai!","🌟 Happy Birthday superstar {n}!","🎈 {n}, muskurane ke liye taiyaar ho?","👑 Aaj ke king/queen {n}, apna surprise kholo.","🌹 {n}, dil se ek chhoti si dua.","📸 Purani yaadein phir se jee lo {n}!","💫 {n}, tum ho to sab khaas hai.","🍰 Cake se pehle yeh meetha surprise, {n}!","🤗 {n}, door hoon par dil se paas hoon."];
+function share(id){const o=orders().find(x=>x.id===id);if(!o)return myOrders();
+ const m=MSG[Math.random()*MSG.length|0].replace("{n}",o.wish).replace("{d}",nice(o.dob));
+ open("https://wa.me/?text="+encodeURIComponent(`${m}\n\nBirthday: ${nice(o.dob)}\nFrom: ${o.from} 💌\nID: ${o.id}\nValid till: ${nice(o.exp)}\n${LINK}`),"_blank")}
+$("myBtn").onclick=myOrders;orders();home();
+</script></body></html>
