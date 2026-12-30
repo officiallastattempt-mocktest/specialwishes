@@ -151,6 +151,6 @@ function myOrders(){const l=orders();screen(`<h2>My Orders</h2>${l.map(o=>`<div 
 const MSG=["🎂 {n}, here is a special surprise for ({d})!","✨ {n}, this was made just for you.","🥳 Party later, open this first, {n}!","❤️ A few memories and lots of love for you, {n}.","🎁 {n}, your gift is hiding in this link!","🌟 Happy Birthday, superstar {n}!","🎈 {n}, ready to smile?","👑 Today's royalty, {n}, open your surprise.","🌹 {n}, a little wish from the heart.","📸 Relive the old memories, {n}!","💫 {n}, everything is special with you.","🍰 A sweet surprise before the cake, {n}!","🤗 {n}, I may be far, but I'm close at heart."];
 function share(id){const o=orders().find(x=>x.id===id);if(!o)return myOrders();
  const m=MSG[Math.random()*MSG.length|0].replace("{n}",o.wish).replace("{d}",nice(o.dob));
- open("https://wa.me/?text="+encodeURIComponent(`${m}\n\nBirthday: ${nice(o.dob)}\nFrom: ${o.from} 💌\nID: ${o.id}\nValid till: ${nice(o.exp)}\n${LINK}`),"_blank")}
+ open("https://wa.me/?text="+encodeURIComponent(`${m}\n\nBirthday: ${nice(o.dob)}\nFrom: ${o.from} 💌\nID: ${o.id}\nValid till: ${nice(o.exp)}\n${LINK}?id=${o.id}&dob=${o.dob}`),"_blank")}
 $("myBtn").onclick=myOrders;orders();home();
 </script></body></html>
