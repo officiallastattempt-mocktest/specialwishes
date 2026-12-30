@@ -119,6 +119,6 @@ function myOrders(){const l=orders();screen(`<h2>My Orders</h2>${l.map(o=>`<div 
 const MSG=["🎂 {n}, aaj ({d}) ke liye ek khaas surprise!","✨ {n}, yeh sirf tumhare liye banaya hai.","🥳 Party baad mein, pehle yeh dekho {n}!","❤️ Kuch yaadein, dher saara pyaar, tumhare naam {n}.","🎁 {n}, tumhara gift is link mein chhupa hai!","🌟 Happy Birthday superstar {n}!","🎈 {n}, muskurane ke liye taiyaar ho?","👑 Aaj ke king/queen {n}, apna surprise kholo.","🌹 {n}, dil se ek chhoti si dua.","📸 Purani yaadein phir se jee lo {n}!","💫 {n}, tum ho to sab khaas hai.","🍰 Cake se pehle yeh meetha surprise, {n}!","🤗 {n}, door hoon par dil se paas hoon."];
 function share(id){const o=orders().find(x=>x.id===id);if(!o)return myOrders();
  const m=MSG[Math.random()*MSG.length|0].replace("{n}",o.wish).replace("{d}",nice(o.dob));
- open("https://wa.me/?text="+encodeURIComponent(`${m}\n\nBirthday: ${nice(o.dob)}\nFrom: ${o.from} 💌\nID: ${o.id}\nValid till: ${nice(o.exp)}\n${LINK}?id=${o.id}`),"_blank")}
+ open("https://wa.me/?text="+encodeURIComponent(`${m}\n\nBirthday: ${nice(o.dob)}\nFrom: ${o.from} 💌\nID: ${o.id}\nValid till: ${nice(o.exp)}\n${LINK}?id=${o.id}&dob=${o.dob}`),"_blank")}
 $("myBtn").onclick=myOrders;orders();home();
 </script></body></html>
